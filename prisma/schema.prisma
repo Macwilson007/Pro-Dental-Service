@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Patient {
+  id           String        @id @default(uuid())
+  fullName     String
+  email        String        @unique
+  phone        String?
+  appointments Appointment[]
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  @@map("patients")
+}
+
+model Service {
+  id              String        @id @default(uuid())
+  name            String        @unique
+  description     String?
+  basePrice       Decimal       @map("base_price") @db.Decimal(10, 2)
+  durationMinutes Int           @map("duration_minutes")
+  appointments    Appointment[]
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  @@map("services")
+}
+
+model Appointment {
+  id              String            @id @default(uuid())
+  patientId       String            @map("patient_id")
+  patient         Patient           @relation(fields: [patientId], references: [id])
+  serviceId       String            @map("service_id")
+  service         Service           @relation(fields: [serviceId], references: [id])
+  appointmentDate DateTime          @map("appointment_date") @db.Date
+  appointmentTime String            @map("appointment_time")
+  status          AppointmentStatus @default(PENDING)
+  notes           String?
+  createdAt       DateTime          @default(now()) @map("created_at")
+
+  @@map("appointments")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  name          String?
+  email         String?   @unique
+  password      String?   // Hashed password
+  role          UserRole  @default(USER)
+  emailVerified DateTime? @map("email_verified")
+  image         String?
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model AIConversation {
+  id                 String   @id @default(uuid())
+  userId             String?  @map("user_id")
+  providerUsed       String   @map("provider_used")
+  conversationJson   Json     @map("conversation_json")
+  appointmentCreated Boolean  @default(false) @map("appointment_created")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  @@map("ai_conversations")
+}
